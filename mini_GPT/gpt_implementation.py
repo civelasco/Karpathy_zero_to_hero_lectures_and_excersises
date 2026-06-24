@@ -3,31 +3,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 # %%
-# read it in to inspect it
-with open('input.txt','r',encoding='utf-8') as f:
-    text = f.read()
-print("length of dataset in characters: ", len(text))
-# %%
-print(text[:1000])
-# %%
-# we are now including punctuation marks, other special characters and 
-# upper/lower case letters
-chars = sorted(list(set(text)))
-vocab_size = len(chars)
-print(''.join(chars))
-print(vocab_size) # --> 65
-# %%
-stoi   = {ch:i for i,ch in enumerate(chars)}
-itos   = {i:ch for i,ch in enumerate(chars)}
-# tokenizing -> encoding the text into numerical data
-# encoder: take a string, output a list of integers
-encode = lambda s: [stoi[c] for c in s] 
-# decoder: take a list of integers, output string
-decode = lambda l: ''.join([itos[i] for i in l])
-import torch
-data = torch.tensor(encode(text),dtype = torch.long)
-
-# %%
 # To scale up this model we will do a few changes, that will allow us to 
 # improve the model even further. We add Dropout, which sets random elements to 
 # zero for regularization purposes. 
@@ -42,6 +17,7 @@ block_size    = 256
 max_iters     = 5000
 eval_interval = 500
 learning_rate = 3e-4
+device        = 'cuda' if torch.cuda.is_available() else 'cpu'
 eval_iters    = 200
 n_emb         = 384
 n_head        = 6
@@ -49,6 +25,47 @@ n_layer       = 6
 dropout       = 0.2
 
 # =============================================================================
+# %%
+# read it in to inspect it
+with open('input.txt','r',encoding='utf-8') as f:
+    text = f.read()
+# here are all the unique characters
+chars = sorted(list(set(text)))
+vocab_size = len(chars)
+# create a mapping from characters to integers
+stoi   = {ch:i for i,ch in enumerate(chars)}
+itos   = {i:ch for i,ch in enumerate(chars)}
+encode = lambda s: [stoi[c] for c in s] 
+decode = lambda l: ''.join([itos[i] for i in l])
+
+# train and test splits
+data = torch.tensor(encode(text),dtype = torch.long)
+n = int(0.9*len(data))
+train_data = data[:n]
+val_data   = data[n:]
+
+# data loading
+def get_batch(split):
+    # generate a small batch of data of inputs x and targets y
+    data = train_data if split == 'train' else val_data
+    ix = torch.randint(len(data)-block_size,(batch_size,))
+    x  = torch.stack([data[i:i+block_size] for i in ix])
+    y  = torch.stack([data[i+1:i+block_size+1] for i in ix])
+    return x, y
+
+@torch.no_grad()
+def estimate_loss():
+    out = {}
+    model.eval()
+    for split in ['train', 'val']:
+        losses = torch.zeros(eval_iters)
+        for k in range(eval_iters):
+            X, Y = get_batch(split)
+            logits, loss = model(X, Y)
+            losses[k] = loss.item()
+        out[split] = losses.mean()
+    model.train()
+    return out
 
 class Head(nn.Module):
 
@@ -178,19 +195,31 @@ class BigramLanguageModel(nn.Module):
         return idx
 
 # %%
-m = BigramLanguageModel()
-# create a PyTorch optimizer
-# we do not use gradient descent, we use another better method
-optimizer = torch.optim.AdamW(m.parameters(),lr = 1e-3)
-for steps in range(max_iters):
-    xb,yb = get_batch('train')
+model = BigramLanguageModel()
+m     = model.to(device)
 
-    # evaluate the loss 
-    logits,loss = m(xb,yb)
+#create pytorch optimizer
+optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
+
+for iter in range(max_iters):
+
+    # every once in a while evaluate the loss on train and val sets
+    if iter % eval_interval == 0:
+        losses = estimate_loss()
+        print(f"step {iter}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
+
+    # sample a batch of data
+    xb, yb = get_batch('train')
+
+    # evaluate the loss
+    logits, loss = model(xb, yb)
     optimizer.zero_grad(set_to_none=True)
     loss.backward()
     optimizer.step()
 
-print(loss.item())
-# the bigram model will never have fantastic Shakespeare-like text
-print(decode(m.generate(idx,max_new_tokens = 300)[0].tolist()))
+# %%
+# generate from the model
+context = torch.zeros((1, 1), dtype=torch.long)
+print(decode(m.generate(context, max_new_tokens=500)[0].tolist()))
+
+# %%
