@@ -79,7 +79,7 @@ print(logits.shape)
 counts = logits.exp()
 prob   = counts / counts.sum(1,keepdims = True)
 print(prob.shape)
-loss = - prob[torch.arange(32),Y].log().mean()
+loss = - prob[torch.arange(len(Y)),Y].log().mean()
 print(loss)
 #%%
 # now we clean it up -----------------------------
@@ -135,7 +135,7 @@ for p in parameters:
 # large enough batches it should be a good approximation
 
 for _ in range(1000):
-  # minibarch construct --
+  # minibatch construct --
   ix = torch.randint(0,X.shape[0],(32,))
   # forward pass ---------
   emb = C[X[ix]] # (32,3,2)
@@ -156,7 +156,7 @@ print(loss.item())
 
 # %%
 # choosing the correct rate of gradient descent to make the loss decrease is
-# important for optimizaiton
+# important for optimization
 # we take candidate learning rates, after manually checking the too low, too
 # high bounds
 lre = torch.linspace(-3,0,1000)
@@ -182,7 +182,7 @@ lri   = []
 lossi = []
 
 for i in range(10000):
-  # minibarch construct --
+  # minibatch construct --
   ix = torch.randint(0,X.shape[0],(32,))
   # forward pass ---------
   emb = C[X[ix]] # (32,3,2)
@@ -197,7 +197,7 @@ for i in range(10000):
 
   # update ----------------
   # lr = lrs[i]
-  # usually we first find a good learning rate and then we "reajust" with a
+  # usually we first find a good learning rate and then we "readjust" with a
   # smaller learning rate in what is known as learning rate decay for the last few
   # steps
   if i < 9000:
@@ -260,7 +260,7 @@ stepi = []
 lossi = []
 
 for i in range(40000):
-  # minibarch construct --
+  # minibatch construct --
   ix = torch.randint(0,Xtr.shape[0],(32,))
   # forward pass ---------
   emb = C[Xtr[ix]] # (32,3,2)
@@ -310,7 +310,7 @@ stepi = []
 lossi = []
 
 for i in range(90000):
-  # minibarch construct --
+  # minibatch construct --
   ix = torch.randint(0,Xtr.shape[0],(32,))
   # forward pass ---------
   emb = C[Xtr[ix]] # (32,3,2)
@@ -352,7 +352,7 @@ logits = h @ W2 + b2
 loss = F.cross_entropy(logits,Ydev)
 loss
 print(f'dev   loss: {loss.item()}')
-# this is slightly better, but not too much the bottlenet could be the C matrix
+# this is slightly better, but not too much the bottleneck could be the C matrix
 # dimension
 # %%
 # visualize the embeddings trained by the network
@@ -386,7 +386,7 @@ lri   = []
 lossi = []
 stepi = []
 for i in range(100000):
-  # minibarch construct --
+  # minibatch construct --
   ix = torch.randint(0,Xtr.shape[0],(42,))
   # forward pass ---------
   emb = C[Xtr[ix]] # (32,3,10)
@@ -458,7 +458,7 @@ for _ in range(20):
 #           e.g. W2 = torch.randn(neuron_num,27) * 0.01
 #         - additionally, we can do the same for W1 under the consideration
 #           that if we take the scaling to be too small, the tanh(x)~x and the
-#           nonlinearity of the network dissapears. It is customary to take the
+#           nonlinearity of the network disappears. It is customary to take the
 #           scaling according to the square root of the number of inputs:
 #           e.g. W1 = torch.randn(wdim,neuron_num) / (wdim**0.5)
 #         - actually because tanh(x) squashes data inward tanh(+/-x>>1) = +/-1

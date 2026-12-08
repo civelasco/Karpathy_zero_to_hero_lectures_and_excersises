@@ -47,7 +47,7 @@ n_hidden = 200 # number of neurons in hidden layer
 # forward pass. Again, the idea is essentially to make W2 and b2 to be smaller
 # by multiplying by some small scaling factor.
 # for the activation function (W1,b1), there is a similar problem, with the
-# caveat that if we go too small, we loose the nonlinearity of the neural net.
+# caveat that if we go too small, we lose the nonlinearity of the neural net.
 # worst thing that can happen is having a dead neuron, where no input activates
 # a given neuron (giving tanh(x) = +/-1 for all inputs x).
 
@@ -76,7 +76,7 @@ batch_size = 32
 lossi = []
 
 for i in range(max_steps):
-  # minibarch construct --
+  # minibatch construct --
   ix = torch.randint(0,Xtr.shape[0],(batch_size,))
   Xb,Yb = Xtr[ix], Ytr[ix]
 
@@ -190,7 +190,7 @@ class BatchNorm1d:
     self.eps      = eps
     self.momentum = momentum
     self.training = True
-    # parameters (trained with backdrop)
+    # parameters (trained with backprop)
     self.gamma    = torch.ones(dim)  # gain
     self.beta     = torch.zeros(dim) # bias
     # buffers (trained with a running momentum update)
@@ -200,7 +200,7 @@ class BatchNorm1d:
     # calculate the forward pass
     if self.training:
       xmean = x.mean(0,keepdim = True) # batch mean
-      xvar  = x.var( 0,keepdim = True) # barch variance
+      xvar  = x.var( 0,keepdim = True) # batch variance
     else:
       xmean = self.running_mean
       xvar  = self.running_var
@@ -328,7 +328,7 @@ plt.title('gradient distribution')
 # playing with the gain now set at 5/3 shows us that this is the optimal value
 # we either get a shrinking or diffusion of the activations / gradients
 # when using the 5/3 we instead find that the distributions remain approximately
-# constand throughout the entire forward pass
+# constant throughout the entire forward pass
 # %%
 plt.figure(figsize=(20,4))
 legends = []
@@ -341,7 +341,7 @@ for i,p in enumerate(parameters):
     plt.plot(hx[:-1].detach(),hy.detach())
     legends.append(f'{tuple(p.shape)}')
 plt.legend(legends)
-plt.title('weigths gradient distribution');
+plt.title('weights gradient distribution');
 # %%
 plt.figure(figsize=(20,4))
 legends = []

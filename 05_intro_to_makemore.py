@@ -5,7 +5,7 @@ import torch
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
 # %%
-# in this lesson we will se how to remove the use of loss.backward() and write
+# in this lesson we will see how to remove the use of loss.backward() and write
 # the backpropagation manually to better understand what this function does.
 words = open(r'names.txt','r').read().splitlines()
 print(words[:8])
@@ -161,7 +161,7 @@ dlogits = dnorm_logits.clone()
 # and the dlogit_maxes should be very small
 dlogit_maxes = (-dnorm_logits).sum(1,keepdim=True)
 
-# the derivative of the max funciton should be 1 for the position of the max 
+# the derivative of the max function should be 1 for the position of the max 
 # value, and 0 for all other indices !!!
 dlogits += (F.one_hot(logits.max(1).indices,num_classes=logits.shape[1]) 
             * dlogit_maxes)
@@ -189,7 +189,7 @@ dbnvar = -0.5*(bnvar+1e-5)**-1.5 * dbnvar_inv
 
 # NOTE: any time you have a sum in the fwpass this turns into a replication 
 # or broadcasting in the bkpass, and viceversa replication in the fwpass 
-# turns into a sum in the fwpass (!!!!!!!!!!!!)
+# turns into a sum in the bkpass (!!!!!!!!!!!!)
 dbndiff2 = torch.ones_like(bndiff2) * (1.0/(n-1)) * dbnvar
 dbndiff += (2 * bndiff) * dbndiff2
 

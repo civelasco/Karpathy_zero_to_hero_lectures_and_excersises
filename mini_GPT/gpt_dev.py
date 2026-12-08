@@ -130,8 +130,11 @@ class BigramLanguageModel(nn.Module):
     def generate(self,idx,max_new_tokens):
         # idx is (B,T) array of indices in the current context
         for _ in range(max_new_tokens):
-            # get the predicitions
-            logits,loss = self(idx)
+            # crop idx to the last block_size tokens (the position embedding
+            # only has block_size entries)
+            idx_cond = idx[:,-block_size:]
+            # get the predictions
+            logits,loss = self(idx_cond)
             # focus only on the last time step
             logits = logits[:,-1,:] #becomes (B,C)
             #apply softmax to get probabilities
@@ -193,15 +196,15 @@ xbow1 = wei @ x # bow: bag of words
 # an alternative way to do it is using softmax
 tril = torch.tril(torch.ones(T,T)) # lower triangular, all ones
 wei  = torch.zeros((T,T))          # begin by zero
-# the line below creates a tridiagonal matrix with zeros in the lower part and
+# the line below creates a triangular matrix with zeros in the lower part and
 # -inf in the upper triangle. what we are telling the code is: for all the 
-# elements where trill is 0 add -inf.
+# elements where tril is 0 add -inf.
 wei  = wei.masked_fill(tril == 0, float('-inf'))
 # softmax will place 0s in the -inf spots and give the average of the remaining 
 # elements in the row 1 for the first, 0.5 for the second, 0.333 for the third, 
 # etc. By then multiplying we get the average.
 wei  = F.softmax(wei,dim=1)
-# wei will then be data dependent, increasing or descreasing the weights 
+# wei will then be data dependent, increasing or decreasing the weights 
 # depending on the general 
 xbow = wei @ x
 
@@ -213,7 +216,7 @@ torch.allclose(xbow,xbow1) # ----> ok!
 # the code as we had it before was just making an average of the current and 
 # all previous tokens, giving us uniform probabilities. 
 # However, different tokens should have larger affinities with some particular 
-# set of tokens. To do so, we will have each token emmit two vectors: a "query" 
+# set of tokens. To do so, we will have each token emit two vectors: a "query" 
 # and a "key". If the key and the query are aligned, this will generate a 
 # larger interaction between the tokens, making it a more likely choice.
 
@@ -234,7 +237,7 @@ out   = wei @ v
 out.shape
 
 # Attention is a communication mechanism between tokens. Can be seen as nodes 
-# in a directed graph looking at each other and aggregating inforamtion with a 
+# in a directed graph looking at each other and aggregating information with a 
 # weighted sum from all nodes that point to them, with data-dependent weights.
 #
 # There is no notion of space. Attention simply acts over a set of vectors, 
@@ -251,7 +254,7 @@ out.shape
 # triangular masking, and is usually used in autoregressive settings, like in 
 # language modeling.
 # 
-# It is also "self-attention" because the key and values are produced form the 
+# It is also "self-attention" because the key and values are produced from the 
 # same source as the queries (x). In "cross-attention", the queries are 
 # produced from x, but the keys and values come from some other, external 
 # source e.g. an encoder module.
@@ -326,7 +329,7 @@ class BigramLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             # crop idx to the last block_size tokens
             idx_cond = idx[:,-block_size:]
-            # get the predicitions
+            # get the predictions
             logits,loss = self(idx_cond)
             # focus only on the last time step
             logits = logits[:,-1,:] #becomes (B,C)
@@ -365,7 +368,7 @@ print(decode(m.generate(idx,max_new_tokens = 100)[0].tolist()))
 # %%
 # create a PyTorch optimizer
 # we do not use gradient descent, we use another better method
-optimizer = torch.optim.AdamW(m.parameters(),lr = 1e-3)
+optimizer = torch.optim.AdamW(m.parameters(),lr = learning_rate)
 batch_size = 32
 for steps in range(max_iters):
     xb,yb = get_batch('train')
@@ -451,7 +454,7 @@ class BigramLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             # crop idx to the last block_size tokens
             idx_cond = idx[:,-block_size:]
-            # get the predicitions
+            # get the predictions
             logits,loss = self(idx_cond)
             # focus only on the last time step
             logits = logits[:,-1,:] #becomes (B,C)
@@ -475,7 +478,7 @@ print(decode(m.generate(idx,max_new_tokens = 100)[0].tolist()))
 # %%
 # create a PyTorch optimizer
 # we do not use gradient descent, we use another better method
-optimizer = torch.optim.AdamW(m.parameters(),lr = 1e-3)
+optimizer = torch.optim.AdamW(m.parameters(),lr = learning_rate)
 for steps in range(max_iters):
     xb,yb = get_batch('train')
 
@@ -544,7 +547,7 @@ class BigramLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             # crop idx to the last block_size tokens
             idx_cond = idx[:,-block_size:]
-            # get the predicitions
+            # get the predictions
             logits,loss = self(idx_cond)
             # focus only on the last time step
             logits = logits[:,-1,:] #becomes (B,C)
@@ -561,7 +564,7 @@ class BigramLanguageModel(nn.Module):
 m = BigramLanguageModel()
 # create a PyTorch optimizer
 # we do not use gradient descent, we use another better method
-optimizer = torch.optim.AdamW(m.parameters(),lr = 1e-3)
+optimizer = torch.optim.AdamW(m.parameters(),lr = learning_rate)
 for steps in range(max_iters):
     xb,yb = get_batch('train')
 
@@ -575,7 +578,7 @@ print(loss.item())
 # the bigram model will never have fantastic Shakespeare-like text
 print(decode(m.generate(idx,max_new_tokens = 300)[0].tolist()))
 # %%
-# keeps improving, but now we should intersprerse the communication and the 
+# keeps improving, but now we should intersperse the communication and the 
 # thinking. However, just implementing this will keep giving mediocre results
 # because we are running into optimization errors as our net is quite deep now
 # So we will have to implement those too. We have to add the residual paths and 
@@ -687,7 +690,7 @@ class BigramLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             # crop idx to the last block_size tokens
             idx_cond = idx[:,-block_size:]
-            # get the predicitions
+            # get the predictions
             logits,loss = self(idx_cond)
             # focus only on the last time step
             logits = logits[:,-1,:] #becomes (B,C)
@@ -703,7 +706,7 @@ class BigramLanguageModel(nn.Module):
 m = BigramLanguageModel()
 # create a PyTorch optimizer
 # we do not use gradient descent, we use another better method
-optimizer = torch.optim.AdamW(m.parameters(),lr = 1e-3)
+optimizer = torch.optim.AdamW(m.parameters(),lr = learning_rate)
 for steps in range(max_iters):
     xb,yb = get_batch('train')
 
@@ -854,7 +857,7 @@ class BigramLanguageModel(nn.Module):
         for _ in range(max_new_tokens):
             # crop idx to the last block_size tokens
             idx_cond = idx[:,-block_size:]
-            # get the predicitions
+            # get the predictions
             logits,loss = self(idx_cond)
             # focus only on the last time step
             logits = logits[:,-1,:] #becomes (B,C)
@@ -871,7 +874,7 @@ class BigramLanguageModel(nn.Module):
 m = BigramLanguageModel()
 # create a PyTorch optimizer
 # we do not use gradient descent, we use another better method
-optimizer = torch.optim.AdamW(m.parameters(),lr = 1e-3)
+optimizer = torch.optim.AdamW(m.parameters(),lr = learning_rate)
 for steps in range(max_iters):
     xb,yb = get_batch('train')
 

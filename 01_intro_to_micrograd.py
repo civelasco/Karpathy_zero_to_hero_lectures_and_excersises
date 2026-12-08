@@ -41,7 +41,7 @@ class Value:
     return self * other
 
   def __pow__(self,other):
-    assert isinstance(other,(int,float)), "only supporting int/floar power for now"
+    assert isinstance(other,(int,float)), "only supporting int/float power for now"
     out = Value(self.data**other,(self,),f'**{other}')
 
     def _backward():

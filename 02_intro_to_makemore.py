@@ -23,7 +23,7 @@ N = torch.zeros((28,28),dtype = torch.int32)
 # these are the possible values that the data can take
 chars = sorted(list(set(''.join(words))))
 # we now make a dictionary indexing the letters with indices
-# s -> i (string to index, i gues?)
+# s -> i (string to index, I guess?)
 stoi = {s:i for i,s in enumerate(chars)}
 stoi['<S>'] = 26; stoi['<E>'] = 27
 # we create the array that counts the frequency of the bigrams
@@ -134,7 +134,6 @@ for w in words [:3]:
     ix2 = stoi[ch2]
     prob = P[ix1,ix2]
     logprob = torch.log(prob)
-    N[ix1,ix2] += 1
     log_likelihood += logprob
     n += 1
     print(f'{ch1}{ch2}: {prob:.4f} {logprob:.4f}')
@@ -149,7 +148,7 @@ nnll = nll/n # average negative log likelihood, our loss function
 # to solve this we do model smoothing, adding one artificially
 
 P = (N+1).float()
-P /= P.sum()
+P /= P.sum(1, keepdim = True)
 
 log_likelihood = 0.0
 n = 0
@@ -160,7 +159,6 @@ for w in words [:3]:
     ix2 = stoi[ch2]
     prob = P[ix1,ix2]
     logprob = torch.log(prob)
-    N[ix1,ix2] += 1
     log_likelihood += logprob
     n += 1
     print(f'{ch1}{ch2}: {prob:.4f} {logprob:.4f}')
@@ -216,7 +214,7 @@ logits = xenc @ W
 counts = logits.exp()
 probs  = counts/counts.sum(1,keepdims=True)
 probs
-# we not have inputs that we plug into differentiable operations that we can
+# we now have inputs that we plug into differentiable operations that we can
 # backpropagate into
 # %%
 nlls = torch.zeros(5)
@@ -228,18 +226,19 @@ for i in range(5):
   print('input to the neural net: ', x)
   print('output probabilities from the neural net: ', probs[i])
   print('label (actual next character): ', y)
-  p = probs[i,j]
+  p = probs[i,y]
   print('Probability assigned by the net to the correct character:', p.item())
   logp = torch.log(p)
   print('log likelihood: ', logp.item())
   nll = -logp
   print('neg log likelihood: ',nll.item())
+  nlls[i] = nll
 
 print('====================')
-print('average negative log likelihood, i.e. loss=',nll.mean().item())
+print('average negative log likelihood, i.e. loss=',nlls.mean().item())
 # %%
 # we have guessed the weights and the probability came to ~2.6 (will
-# change due to randomness). Now that we have the loss funciton we can
+# change due to randomness). Now that we have the loss function we can
 # do gradient descent
 
 # we use only the first 5 characters (first name)

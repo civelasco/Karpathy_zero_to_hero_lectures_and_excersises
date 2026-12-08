@@ -5,8 +5,9 @@ import torch
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
 # %%
-# in this lesson we will se how to remove the use of loss.backward() and write
-# the backpropagation manually to better understand what this function does.
+# in this lesson we make the MLP from lectures 03/04 deeper, in a WaveNet-like
+# way: we reorganize the layers into torch.nn-like modules (Embedding, Flatten,
+# Sequential) and use a longer context that is fused two characters at a time.
 words = open(r'names.txt','r').read().splitlines()
 print(words[:8])
 print(len(words))
@@ -70,7 +71,7 @@ class BatchNorm1d:
     self.eps      = eps
     self.momentum = momentum
     self.training = True
-    # parameters (trained with backdrop)
+    # parameters (trained with backprop)
     self.gamma    = torch.ones(dim)  # gain
     self.beta     = torch.zeros(dim) # bias
     # buffers (trained with a running momentum update)
@@ -80,7 +81,7 @@ class BatchNorm1d:
     # calculate the forward pass
     if self.training:
       xmean = x.mean(0,keepdim = True) # batch mean
-      xvar  = x.var( 0,keepdim = True) # barch variance
+      xvar  = x.var( 0,keepdim = True) # batch variance
     else:
       xmean = self.running_mean
       xvar  = self.running_var
@@ -201,7 +202,7 @@ for i in range(max_steps):
   with torch.no_grad():
     ud.append([(lr*p.grad.std()/p.data.std()).log10().item()
               for p in parameters])
-  if i >= 1000:
+  if i >= 999:
     break # AFTER_DEBUG: would take to run full optimization
 print(loss.item())
 # %%
@@ -280,7 +281,7 @@ class BatchNorm1d:
     self.eps      = eps
     self.momentum = momentum
     self.training = True
-    # parameters (trained with backdrop)
+    # parameters (trained with backprop)
     self.gamma    = torch.ones(dim)  # gain
     self.beta     = torch.zeros(dim) # bias
     # buffers (trained with a running momentum update)
@@ -291,10 +292,10 @@ class BatchNorm1d:
     if self.training:
       if x.ndim == 2:
         dim = 0
-      elif x.dim == 3:
+      elif x.ndim == 3:
         dim = (0,1)
       xmean = x.mean(dim,keepdim = True) # batch mean
-      xvar  = x.var( dim,keepdim = True) # barch variance
+      xvar  = x.var( dim,keepdim = True) # batch variance
       
     else:
       xmean = self.running_mean
